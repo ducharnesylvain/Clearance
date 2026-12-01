@@ -1,0 +1,31 @@
+name: Release
+
+# Publishing a file docs/releases/vX.Y.Z.md on main creates the GitHub release vX.Y.Z.
+# First line "# Title" becomes the release title, the rest the notes.
+on:
+  push:
+    branches: [main]
+    paths: ["docs/releases/*.md"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create missing releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for f in docs/releases/v*.md; do
+            tag=$(basename "$f" .md)
+            if gh release view "$tag" >/dev/null 2>&1; then
+              echo "$tag already exists"
+            else
+              title=$(sed -n '1s/^# //p' "$f")
+              tail -n +2 "$f" > notes.md
+              gh release create "$tag" --target "$GITHUB_SHA" --title "$tag: $title" --notes-file notes.md
+            fi
+          done
