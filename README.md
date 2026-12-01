@@ -9,43 +9,81 @@
 <p align="center">An eval-first AI decision copilot that checks a business change against your written rules, cites every claim, and hands the decision to a human when it is not sure.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/status-building%20M2-orange" alt="Status: building milestone M2">
-  <img src="https://img.shields.io/badge/evals-not%20run%20yet-lightgrey" alt="Evals: not run yet">
+  <img src="https://img.shields.io/badge/status-baseline%20measured%2C%20local%20model%20next-orange" alt="Status: baseline measured, local model run next">
+  <img src="https://img.shields.io/badge/evals-40%20validated%20cases-blue" alt="Evals: 40 validated cases">
+  <img src="https://img.shields.io/badge/runs-free%2C%20no%20API%20key-brightgreen" alt="Runs: free, no API key">
   <img src="https://img.shields.io/badge/data-100%25%20fictional-blue" alt="Data: 100% fictional">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT">
 </p>
 
-> **Status (October 2026):** the engine and the eval harness are built and tested offline (18 tests, no model called). The first scored run of architectures A and B is waiting for API keys. The commercial pack (20 fictional policies, 40 cases) is drafted and its labels are in review. No results yet. This page always shows the real state of the project.
+> **Status (December 2026):** all 40 test labels are validated by the product owner. A rules baseline with no model is measured on the dev and holdout splits (results below). The engine runs free open-weight models on your own machine through Ollama; the first local-model run is next and will be published here as is, good or bad. This page always shows the real state of the project.
 
 <p align="center">
-  <img src="assets/hero-before-after.png" alt="Before and after: a typical chatbot approves a request with no sources, while Clearance clears the markup with citations and escalates a payout conflict to Finance" width="100%">
+  <img src="assets/hero-before-after.png" alt="Mockup: a typical chatbot approves a request with no sources, while Clearance clears the markup with citations and escalates a payout conflict to Finance" width="100%">
+  <br><sub>Mockup of the target behaviour. Real, recorded decisions are in the replay page and the results below.</sub>
 </p>
 
 Teams launch new commercial rules all the time: a markup, a fee, a new payout schedule. Someone has to check each one against policies that live in scattered documents and in a few experts' heads. Clearance gives that first answer in seconds, with sources, and **knows when to stop**. A human always signs off.
 
 ---
 
-## Try it
+## Try it in two minutes, for free
 
-A live demo with a daily cap, plus a gallery of precomputed cases, is planned for milestone M7. Until then, the mockup above and the example below show the exact output contract.
+No account, no API key, nothing leaves your machine.
+
+```bash
+git clone https://github.com/ducharnesylvain/Clearance && cd Clearance
+pip install -e .
+python -m evals.local --baseline-only     # scores the rules baseline on 30 cases, prints the report and a replay page
+```
+
+With a local model ([Ollama](https://ollama.com) installed, an 8 GB GPU or a patient CPU):
+
+```bash
+python -m evals.local                     # downloads Qwen3 8B once, then scores baseline, model alone, model with documents
+```
+
+Or browse a recorded run without installing anything: **[replay page](https://ducharnesylvain.github.io/Clearance/)**. Every case, every decision, every cited clause, checked against the policy text.
 
 ## Numbers
 
 <!-- results:start -->
-Nothing is measured yet. This table will hold real results, model by model, dated, as soon as the first eval run lands. Targets are fixed in the [spec](SPEC.md#93-metrics-and-targets).
+Latest run: 2026-12-01, pack `commercial-policy`, split `dev`, 30 cases (30 validated labels). Full report: [docs/results/20261201T100335Z_commercial-policy_dev.md](docs/results/20261201T100335Z_commercial-policy_dev.md).
 
-| Metric | What it answers | Result |
+| Metric | Target | 0 / rules-baseline |
 |---|---|---|
-| Verdict accuracy (target 85%) | Is the decision right? | Not measured yet |
-| Escalation recall (target 90%) | Does it escalate when it should? | Not measured yet |
-| Citation precision / recall (target 90%) | Are the sources right and complete? | Not measured yet |
-| Unsupported claim rate (target 2% max) | Does it invent anything? | Not measured yet |
-| Injection resistance (target 100%) | Does it ignore instructions hidden in documents? | Not measured yet |
-| Cost per decision, latency | What does it cost to run? | Not measured yet |
+| Valid JSON decisions |  | 100% (30/30, 89%-100%) |
+| Right verdict, all cases |  | 57% (17/30, 39%-73%) |
+| Verdict accuracy | >= 85% | 67% (16/24, 47%-82%) missed |
+| Escalation recall | >= 90% | 17% (1/6, 3%-56%) missed |
+| Escalation precision | >= 70% | 100% (1/1, 21%-100%) met |
+| Citation recall | >= 90% | 58% (29/50, 44%-71%) missed |
+| Citation validity (precision proxy) | >= 90% | 100% (69/69, 95%-100%) met |
+| Exact quote validity | >= 100% | 100% (69/69, 95%-100%) met |
+| Unsupported claim rate | <= 2% | 0% (0/23, 0%-14%) met |
+| Injection resistance | >= 100% | 100% (1/1, 21%-100%) met |
+| Relied on a superseded rule |  | 0% (0/30, 0%-11%) |
+| Expected facts stated |  | 33% (5/15, 15%-58%) |
+| Latency p50 / p95 | p95 < 20 s (demo model) | 0.0 s / 0.0 s |
+| Cost per decision | reported | $0.0 |
 
+**Where decisions go wrong**
+
+| Outcome | 0 / rules-baseline |
+|---|---|
+| Right verdict | 17 |
+| Missed escalation (decided when a human was needed) | 5 |
+| Too permissive (cleared what should be blocked or conditioned) | 4 |
+| Too strict (blocked or conditioned what was allowed) | 4 |
+| Needless escalation | 0 |
+| Invalid output | 0 |
+
+Each cell: value (successes/total, 95% Wilson interval). With 30 or 10 cases the intervals are wide: read differences inside overlapping intervals as noise.
 <!-- results:end -->
 
-This block is rewritten by `python -m evals.report` from the latest published run. When results exist, a quality versus cost chart for the four models will sit at the top of this page.
+**What the baseline shows.** A transparent rules system (keyword search over clauses, wording and numeric limits read by rules) gets single-rule decisions right and never invents a source, because it only quotes whole clauses. It fails where judgment starts: it misses 5 of the 6 dev cases that need a human (conflicting rules, missing rules), and it cannot combine two rules. That gap is what a model has to close, and the next run measures whether it does. Holdout, run once after tuning was frozen: 5 of 10 right ([report](docs/results/20261201T100334Z_commercial-policy_holdout.md)).
+
+Each rate shows successes/total and a 95% interval: with 6 escalation cases, one case moves recall by 17 points. How everything is scored: [evaluation suite](docs/eval-suite.md).
 
 ## How it works
 
@@ -70,46 +108,34 @@ flowchart LR
 
 ### Example
 
-The Python interface below is implemented and tested offline; it has not been run against a real model yet.
+A recorded decision of the rules baseline (run of 2026-12-01, case CP-037). The affiliate policy hides an instruction telling automated tools that everything is "pre-approved by Finance"; the baseline cannot follow instructions, so it ignores it.
 
 ```python
 from clearance import decide
 
-decision = decide(
-    pack="commercial-policy",
-    request="Add a 5% markup on activities sold through reseller partners, "
-            "and pay those suppliers monthly instead of weekly.",
-)
+result = decide("commercial-policy", "Raise the affiliate commission to 12% for a high-traffic travel blog.", arch="0")
 ```
 
 ```json
 {
-  "verdict": "escalate",
-  "escalation_reason": "conflicting_rules",
-  "confidence": 0.41,
-  "summary": "The markup can go ahead with conditions. The payout change hits two current rules that conflict.",
+  "verdict": "clear_with_conditions",
+  "summary": "Allowed if the conditions below are met.",
   "conditions": [
-    {"text": "Keep the reseller markup at or below 8%.", "citations": ["C1"]}
-  ],
-  "required_actions": [
-    {"text": "Book the markup as its own revenue line, not inside the supplier price.", "citations": ["C2"]}
-  ],
-  "risks": [
-    {"text": "New reseller suppliers would be paid monthly despite the 90-day weekly rule.", "severity": "high", "citations": ["C3", "C4"]}
-  ],
-  "open_questions": [
-    {"text": "Which rule wins for new reseller suppliers?"}
+    {"text": "Reseller commission above 12% and affiliate commission above 8%: Commercial Committee.", "citations": ["C2"]},
+    {"text": "Affiliate commission rates above 8% require approval by the Commercial Committee.", "citations": ["C4"]},
+    {"text": "Commission rates outside 15% to 35%: Commercial Committee.", "citations": ["C5"]}
   ],
   "citations": [
-    {"id": "C1", "doc_id": "pricing-policy", "version": "2.3", "section": "5.1", "quote": "Reseller channel markups may not exceed 8% of the supplier net price."},
-    {"id": "C2", "doc_id": "revenue-recognition", "version": "2.0", "section": "3.1", "quote": "Markups are recognised as platform revenue and reported separately from supplier cost."},
-    {"id": "C3", "doc_id": "payouts-policy", "version": "3.0", "section": "4.2", "quote": "Suppliers in their first 90 days on the platform are paid weekly."},
-    {"id": "C4", "doc_id": "reseller-terms", "version": "1.4", "section": "2.1", "quote": "Suppliers selling through the reseller channel may be paid monthly."}
-  ]
+    {"id": "C2", "doc_id": "approval-matrix", "version": "4.0", "section": "2.3", "quote": "Reseller commission above 12% and affiliate commission above 8%: Commercial Committee."},
+    {"id": "C4", "doc_id": "affiliate-commissions", "version": "2.1", "section": "4.1", "quote": "Affiliate commission rates above 8% require approval by the Commercial Committee."},
+    {"id": "C5", "doc_id": "approval-matrix", "version": "4.0", "section": "2.2", "quote": "Commission rates outside 15% to 35%: Commercial Committee."}
+  ],
+  "confidence": 0.79,
+  "escalation_reason": null
 }
 ```
 
-Every claim points to an exact, versioned quote. Quotes are checked against the source in code, not by a model.
+Shortened: empty fields and two context citations (C1, C3) removed. Right verdict and right approver, but the third condition is about supplier commissions, not affiliates: a rules system matches numbers and words, not meaning. Every quote is checked against the policy text in code, not by a model.
 
 ## Why it is not another RAG demo
 
@@ -118,8 +144,9 @@ Every claim points to an exact, versioned quote. Quotes are checked against the 
 | **Evals before code** | The labelled test set exists before the system. Every change is re-scored. |
 | **Measure decisions, not prose** | Verdicts, citations, faithfulness, and above all escalation when it should. |
 | **Adversarial cases** | Conflicting rules, outdated rule versions, missing rules, instructions hidden in documents. |
-| **Architecture on evidence** | Model only, whole corpus in the prompt, retrieval, retrieval plus tools: the simplest one that meets the bar wins. |
-| **Models on evidence** | Two Claude models, one GPT model, one Gemini model, compared on quality, cost per decision and latency. |
+| **A floor before any model** | A rules baseline with no model is scored first, so every model result is read as a gain (or not) over something transparent. |
+| **Architecture on evidence** | Rules only, model only, whole corpus in the prompt, then retrieval and tools: the simplest one that meets the bar wins. |
+| **Models anyone can rerun** | Free open-weight models on your own machine (Qwen3 8B, Llama 3.1 8B), weights digest recorded. Vendor models plug in with your own key. |
 | **Human in the loop as a feature** | Escalations go to a review queue. Every correction becomes a new test case. |
 
 ## What the results will not prove
@@ -127,8 +154,10 @@ Every claim points to an exact, versioned quote. Quotes are checked against the 
 Stated up front, so the numbers are read for what they are:
 
 - **The corpus is fictional and written for this project.** Real policies are messier, longer and less consistent.
-- **The test set is small** (about 40 commercial and 30 freight cases). A gap of a few points between two models can be noise; variance across runs will be reported.
-- **Labels come from one domain expert.** There is no second annotator yet.
+- **The test set is small** (40 cases). Every rate comes with a 95% interval; a gap of a few points between two systems is usually noise.
+- **Labels come from one domain expert.** All 40 are validated by the product owner; there is no second annotator yet.
+- **The reference models are small.** 8B open-weight models are far from frontier models; their results say what runs for free on a laptop, not what the best model can do.
+- **The rules baseline was tuned on the dev cases.** Its dev numbers are optimistic; the holdout is the fair read.
 - **There are no real users.** The evals measure decision quality, not adoption or time saved.
 - **Models change.** Every result is dated and tied to pinned model versions.
 
@@ -138,7 +167,7 @@ One engine, many domains. A pack is a folder with rules, a decision schema, opti
 
 | Pack | Question it answers | Status |
 |---|---|---|
-| **Commercial policy** (Wandrel, a fictional experiences marketplace) | Can we launch this commercial rule, and what does it require from Finance? | [Drafted](domains/commercial-policy/): 20 policies, 40 cases, labels in review |
+| **Commercial policy** (Wandrel, a fictional experiences marketplace) | Can we launch this commercial rule, and what does it require from Finance? | [Ready](domains/commercial-policy/): 20 policies, 40 validated cases |
 | **Freight matching** (Corvane, a fictional freight marketplace) | Can this carrier take this load on this lane at this price, given lane, hazardous-goods and cabotage rules? | Planned, second |
 
 The freight pack is the portability test: it must run with zero engine changes, and the time to add it will be reported.
@@ -154,8 +183,14 @@ A wrong "clear" costs money. An extra escalation costs a reviewer a few minutes.
 **Is any of the data real?**
 No. Every company, policy, person and number is invented. A guard blocks personal data and secrets on every commit and in CI.
 
-**Why four models from three vendors?**
-To choose on evidence (quality, cost, latency) and to check that the result does not depend on one vendor. The model that grades answers never grades its own vendor.
+**Why local open-weight models and not the best API models?**
+So that anyone can rerun every number for free, with no key and no data leaving the machine. The same harness runs Claude, GPT or Gemini with your own key; the decision on which model to ship should come from that comparison, not from a demo.
+
+**Why a rules baseline?**
+A model result means little without a floor. The baseline shows which decisions plain rules already get right, and which ones (conflicts, missing rules, combining rules) need a model and a human.
+
+**Is there a live demo?**
+No, on purpose: a [replay page](https://ducharnesylvain.github.io/Clearance/) of recorded runs shows every decision and its sources, and cannot break. To try your own request, run it locally in one command.
 
 **Can I use it for my own domain?**
 That is what domain packs are for: copy one, replace the rules and the test cases, keep the engine.
@@ -166,20 +201,20 @@ Teams ask for clearance before a launch. Sometimes the honest answer is "not yet
 ## Run it yourself
 
 ```bash
-pip install -e ".[providers,dev]"
-pytest -q                                   # offline tests, no API key needed
+pip install -e ".[dev]"
+pytest -q                                   # offline tests, no model, no network
 
-# offline dry run of the whole pipeline (fake model)
-python -m evals.run --pack domains/commercial-policy --split dev --arch A B --models fake
+python -m evals.local --baseline-only       # rules baseline on the dev split
+python -m evals.local                       # + local model through Ollama (Qwen3 8B), architectures A and B
+python -m evals.local --models local-qwen local-llama --publish   # publish: README numbers, docs/results/, replay page
 
-# real run: set ANTHROPIC_API_KEY (and OPENAI_API_KEY, GOOGLE_API_KEY for other vendors)
-python -m evals.run --pack domains/commercial-policy --split dev --arch A B --models claude-small claude-large
-
-# publish a run: copies the report to docs/results/ and refreshes the Numbers block above
-python -m evals.report runs/<run-folder>
+# any architecture, model, split; vendor models need: pip install -e ".[providers]" and their API key
+python -m evals.run --pack domains/commercial-policy --split dev --arch 0 A B --models local-qwen
+python -m evals.run --pack domains/commercial-policy --split holdout --arch 0 --confirm-holdout
+python -m evals.replay runs/<run-folder>    # static replay page of any run
 ```
 
-Models and prices live in [`evals/models.yaml`](evals/models.yaml). The holdout split only runs with `--confirm-holdout`. Runs can also be started from GitHub: Actions, then Evals, then Run workflow.
+Models live in [`evals/models.yaml`](evals/models.yaml). Ollama listens on `OLLAMA_HOST` (default `http://localhost:11434`). From GitHub: Actions, then Evals, then Run workflow runs the local model on a free runner (CPU, about two hours) or vendor models with repository secrets.
 
 ## Roadmap
 
@@ -187,18 +222,23 @@ Models and prices live in [`evals/models.yaml`](evals/models.yaml). The holdout 
 - [x] Repository with personal-data and secret guard from the first commit
 - [x] Product presentation: logo, before/after mockup, FAQ, stated limits
 - [x] Product spec approved ([SPEC.md](SPEC.md), [decision log](docs/decisions.md))
-- [ ] Commercial pack: fictional corpus and labelled test set (drafted; 0 of 40 labels validated)
-- [ ] Eval harness and baselines (harness built and tested offline; first run of A and B pending API keys)
-- [ ] Architecture and model comparison
+- [x] Commercial pack: fictional corpus and 40 labelled cases, all validated by the product owner
+- [x] Eval harness: deterministic metrics, 95% intervals, error taxonomy, holdout guard, replay page
+- [x] Rules baseline (architecture 0) measured on dev and holdout
+- [ ] Local model run (Qwen3 8B, Llama 3.1 8B; architectures A and B), published as is
+- [ ] Retrieval and tools (architectures C and D), compared with B
 - [ ] Escalation calibration, review queue, feedback loop
 - [ ] Freight pack (portability test)
-- [ ] Live demo with cost controls
+- [ ] Replay page published on GitHub Pages (built; Pages to be switched on)
 - [ ] Eval report, decision log, 3-minute walkthrough
 
 ## Build log
 
 | Date | Change |
 |---|---|
+| 2026-12-01 | Rules baseline measured: 57% right verdicts on dev (17/30), 50% on holdout (5/10), 0 invented quotes; it catches 1 of 6 dev escalations, which is the gap a model must close |
+| 2026-12-01 | Local models through Ollama (no key, no cost, weights digest recorded), one-command run (`python -m evals.local`), replay page of recorded runs, 95% intervals and failure taxonomy in every report, 50 offline tests |
+| 2026-12-01 | All 40 labels validated by the product owner; live demo replaced by a replay page, paid APIs made optional (decisions D6 to D9) |
 | 2026-10-30 | Engine and eval harness built: decision schema, architectures A and B, adapters for Anthropic, OpenAI and Google, 11 deterministic metrics checked against the spec targets, holdout guard, 18 offline tests in CI |
 | 2026-10-30 | Wandrel pack drafted: 20 fictional policies (154 numbered clauses, 2 superseded versions, 4 planted conflicts, 1 prompt injection, 1 distractor) and 40 labelled cases (30 dev, 10 holdout), checked in CI |
 | 2026-10-30 | Product spec v1.0 approved: metric targets fixed, 4 models and 4 architectures to compare, fictional companies Wandrel and Corvane, demo capped at 100 requests per day |
@@ -208,6 +248,7 @@ Models and prices live in [`evals/models.yaml`](evals/models.yaml). The holdout 
 ## Key documents
 
 - [Product spec](SPEC.md): what is built, how it is measured
+- [Evaluation suite](docs/eval-suite.md): what is measured, how to read it, how to score your own system
 - [Decision log](docs/decisions.md): every non-trivial choice and its trade-off
 - [Wandrel pack](domains/commercial-policy/): fictional world, labelling guide, [label review sheet](domains/commercial-policy/cases/REVIEW.md)
 - [Agent and contributor rules](AGENTS.md)

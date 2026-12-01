@@ -3,17 +3,22 @@ name: Evals
 on:
   workflow_dispatch:
     inputs:
-      split:
-        description: "dev or holdout (holdout: once per milestone)"
-        default: dev
-      arch:
-        description: "Architectures, space separated (A B)"
-        default: "A B"
+      runner:
+        description: "local: free open-weight model through Ollama on the GitHub runner (CPU, slow, no key). vendor: models from evals/models.yaml with API keys"
+        default: local
+        type: choice
+        options: [local, vendor]
       models:
         description: "Models from evals/models.yaml, space separated"
-        default: "claude-small claude-large"
+        default: "local-qwen"
+      arch:
+        description: "vendor only: architectures, space separated (0 A B)"
+        default: "0 A B"
+      split:
+        description: "vendor only: dev or holdout (holdout: once per milestone)"
+        default: dev
       repeats:
-        description: "Repeats per case (3 for holdout)"
+        description: "vendor only: repeats per case (3 for holdout)"
         default: "1"
   pull_request:
     paths: ["src/**", "evals/**", "domains/**"]
@@ -22,29 +27,49 @@ permissions:
   contents: read
 
 jobs:
-  smoke:
-    name: Smoke eval (5 dev cases, cheapest model)
+  baseline:
+    name: Rules baseline on the dev split (no model, no key)
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    env:
-      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -e ".[providers]"
-      - name: Run smoke eval (skipped when no API key is configured)
-        run: |
-          if [ -z "$ANTHROPIC_API_KEY" ]; then
-            echo "ANTHROPIC_API_KEY not set: smoke eval skipped." >> "$GITHUB_STEP_SUMMARY"; exit 0
-          fi
-          python -m evals.run --pack domains/commercial-policy --split dev --arch B --models claude-small --limit 5
-          cat runs/*/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - run: pip install -e .
+      - run: python -m evals.local --baseline-only
+      - run: cat runs/*/summary.md >> "$GITHUB_STEP_SUMMARY"
 
-  full:
-    name: Full eval run
-    if: github.event_name == 'workflow_dispatch'
+  local:
+    name: Local model through Ollama (CPU)
+    if: github.event_name == 'workflow_dispatch' && inputs.runner == 'local'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - name: Install and start Ollama
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          (ollama serve > ollama.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf http://localhost:11434/api/tags && break; sleep 2; done
+      - name: Run baseline and local model (A and B)
+        env:
+          MODELS: ${{ inputs.models }}
+        run: python -m evals.local --models $MODELS
+      - run: cat runs/*/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-run-local
+          path: runs/
+
+  vendor:
+    name: Vendor models (bring your own key)
+    if: github.event_name == 'workflow_dispatch' && inputs.runner == 'vendor'
     runs-on: ubuntu-latest
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -67,8 +92,9 @@ jobs:
           if [ "$SPLIT" = "holdout" ]; then extra="--confirm-holdout"; fi
           python -m evals.run --pack domains/commercial-policy --split "$SPLIT" \
             --arch $ARCH --models $MODELS --repeats "$REPEATS" $extra
+          for d in runs/*/; do python -m evals.replay "$d"; done
           cat runs/*/summary.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: eval-run
+          name: eval-run-vendor
           path: runs/

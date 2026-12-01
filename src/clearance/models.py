@@ -1,14 +1,19 @@
-"""Thin adapters over the official vendor SDKs, plus a fake model for tests.
+"""Thin adapters over local and vendor models, plus a fake model for tests.
 
-Models are configured in evals/models.yaml. API keys come from environment
-variables only: ANTHROPIC_API_KEY, OPENAI_API_KEY, GOOGLE_API_KEY.
-SDKs are imported lazily so the package and its tests run without them.
+Models are configured in evals/models.yaml.
+- Local models run through Ollama (https://ollama.com) on this machine: no key, no cost, no data leaves it.
+  The server address comes from OLLAMA_HOST (default http://localhost:11434).
+- Vendor models need an API key in an environment variable: ANTHROPIC_API_KEY, OPENAI_API_KEY, GOOGLE_API_KEY.
+  Their SDKs are imported lazily so the package and its tests run without them.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import time
+import urllib.error
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Protocol
@@ -40,6 +45,7 @@ class ModelSpec:
     temperature: float | None = 0.0
     price_in_per_mtok: float | None = None
     price_out_per_mtok: float | None = None
+    context_tokens: int | None = None  # local models only: context window to request
 
     def cost(self, input_tokens: int, output_tokens: int) -> float | None:
         if self.price_in_per_mtok is None or self.price_out_per_mtok is None:
@@ -117,6 +123,51 @@ class GoogleModel:
                           time.perf_counter() - t0)
 
 
+class OllamaModel:
+    """A model served by a local Ollama server. The answer is constrained to the decision schema."""
+
+    def __init__(self, spec: ModelSpec, host: str | None = None):
+        from .schema import Decision
+
+        self.name, self.model_id, self.spec = spec.name, spec.model_id, spec
+        self.host = (host or os.environ.get("OLLAMA_HOST") or "http://localhost:11434").rstrip("/")
+        if not self.host.startswith("http"):
+            self.host = "http://" + self.host
+        self.schema = Decision.model_json_schema()
+        tags = self._call("GET", "/api/tags")
+        found = [m for m in tags.get("models", []) if m.get("name") in (self.model_id, f"{self.model_id}:latest")]
+        if not found:
+            raise RuntimeError(f"Ollama has no model '{self.model_id}'. Run: ollama pull {self.model_id}")
+        self.digest = found[0].get("digest", "")  # exact weights used, recorded with every run
+
+    def _call(self, method: str, path: str, body: dict | None = None, timeout: float = 600) -> dict:
+        data = None if body is None else json.dumps(body).encode()
+        req = urllib.request.Request(self.host + path, data=data, method=method,
+                                     headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read())
+        except urllib.error.URLError as exc:
+            raise RuntimeError(f"Cannot reach Ollama at {self.host} ({exc.reason}). "
+                               "Install it from https://ollama.com and make sure it is running.") from exc
+
+    def complete(self, system: str, user: str) -> Completion:
+        options = {"num_ctx": self.spec.context_tokens or 10240, "num_predict": self.spec.max_tokens}
+        if self.spec.temperature is not None:
+            options["temperature"] = self.spec.temperature
+            options["seed"] = 0
+        body = {"model": self.model_id, "stream": False, "think": False, "format": self.schema, "options": options,
+                "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+        t0 = time.perf_counter()
+        resp = self._call("POST", "/api/chat", body)
+        if resp.get("prompt_eval_count", 0) + options["num_predict"] > options["num_ctx"]:
+            # Ollama silently drops the start of a prompt that does not fit: refuse rather than score a cut prompt.
+            raise RuntimeError(f"Prompt of {resp.get('prompt_eval_count')} tokens leaves no room for the answer in "
+                               f"{options['num_ctx']} tokens. Raise context_tokens in evals/models.yaml.")
+        return Completion(resp.get("message", {}).get("content", ""), resp.get("prompt_eval_count", 0),
+                          resp.get("eval_count", 0), time.perf_counter() - t0)
+
+
 class FakeModel:
     """Deterministic stand-in for tests and offline dry runs."""
 
@@ -129,7 +180,7 @@ class FakeModel:
         return Completion(text, len(system + user) // 4, len(text) // 4, 0.0)
 
 
-PROVIDERS = {"anthropic": AnthropicModel, "openai": OpenAIModel, "google": GoogleModel}
+PROVIDERS = {"ollama": OllamaModel, "anthropic": AnthropicModel, "openai": OpenAIModel, "google": GoogleModel}
 
 
 def build_model(spec: ModelSpec) -> Model:

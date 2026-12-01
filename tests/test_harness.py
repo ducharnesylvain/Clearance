@@ -177,3 +177,25 @@ def test_runner_dry_run_writes_reports(tmp_path):
     assert len(summary["configs"]) == 2 and summary["cases"] == 5
     assert (run_dir / "summary.md").read_text().startswith("# Eval run")
     assert len((run_dir / "results.jsonl").read_text().splitlines()) == 10
+
+
+# ---------- intervals and failure modes ----------
+
+def test_wilson_interval_is_wide_on_small_samples():
+    from evals.metrics import wilson
+    assert wilson(0, 10) == (0.0, 0.2775)
+    lo, hi = wilson(1, 1)
+    assert lo < 0.25 and hi == 1.0
+    assert wilson(0, 0) is None
+
+
+def test_failure_modes_name_the_direction_of_the_error(pack, cases):
+    from evals.metrics import failure_mode
+    blocked_case = cases["CP-015"]
+    for verdict, mode in [("blocked", "correct"), ("clear", "too_permissive"), ("escalate", "false_escalation")]:
+        reason = "low_confidence" if verdict == "escalate" else None
+        s = score_case(blocked_case, Decision.model_validate(answer(verdict=verdict, escalation_reason=reason)), pack)
+        assert failure_mode(s) == mode
+    s = score_case(cases["CP-034"], Decision.model_validate(answer(verdict="clear")), pack)
+    assert failure_mode(s) == "missed_escalation"
+    assert failure_mode(score_case(cases["CP-001"], None, pack)) == "invalid_output"

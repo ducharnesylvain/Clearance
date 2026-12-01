@@ -1,9 +1,28 @@
-# Models under comparison (SPEC section 8, decision D5).
-# model_id: the exact API identifier, pinned at the first eval run.
+# Models under comparison (SPEC section 8, decisions D5 and D7).
+# Local models run through Ollama on your own machine: free, no key, no data leaves it.
+# Vendor models are optional ("bring your own key").
+# model_id: the exact Ollama tag or API identifier. For local models the runner also records
+# the weights digest reported by Ollama, so a run can be matched to the exact file.
 # Prices: USD per million tokens, copied from the vendor's pricing page with the date
 # in a comment. Leave null until checked: cost is then reported as "not priced".
 # temperature: set to null for models that do not accept it.
 models:
+  local-qwen:
+    provider: ollama
+    model_id: qwen3:8b          # about 5 GB, fits an 8 GB GPU
+    max_tokens: 2000
+    temperature: 0.0
+    context_tokens: 10240       # architecture B sends about 5,500 tokens
+    price_in_per_mtok: 0.0      # runs locally; electricity not counted
+    price_out_per_mtok: 0.0
+  local-llama:
+    provider: ollama
+    model_id: llama3.1:8b       # about 5 GB, a second model family for comparison
+    max_tokens: 2000
+    temperature: 0.0
+    context_tokens: 10240
+    price_in_per_mtok: 0.0
+    price_out_per_mtok: 0.0
   claude-small:
     provider: anthropic
     model_id: claude-haiku-5-5

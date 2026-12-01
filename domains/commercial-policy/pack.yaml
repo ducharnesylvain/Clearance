@@ -30,3 +30,9 @@ case_mix:
     superseded_version: 1
     out_of_scope: 1
     prompt_injection: 1
+# Used by the rules baseline (architecture 0) only. Written from the corpus vocabulary, not from the cases.
+approval_documents: [approval-matrix]   # rows that route a decision to an owner by amount
+glossary:                                # everyday words mapped to the corpus term
+  "off": discount
+  promo code: discount
+  surcharge: fee
