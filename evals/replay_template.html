@@ -114,7 +114,7 @@ for (const [k, label] of ROWS) {
     return `<td class="num">${pct(m[k])}${n ? ` <span class="ci">${n[0]}/${n[1]}${ci ? `, ${pct(ci[0])}-${pct(ci[1])}` : ""}</span>` : ""}</td>`;
   }).join("")}</tr>`;
 }
-t += `<tr><td>Latency, median</td>${D.configs.map((c) => `<td class="num">${c.latency.p50_s ?? "n/a"} s</td>`).join("")}</tr>`;
+t += `<tr><td>Latency, median</td>${D.configs.map((c) => `<td class="num">${c.latency.p50_s == null ? "not measured" : c.latency.p50_s + " s"}</td>`).join("")}</tr>`;
 $("scores").innerHTML = t;
 
 const cats = [...new Set(D.cases.map((c) => c.category))];
@@ -148,7 +148,7 @@ function detail(cs) {
     const d = r.decision, o = outcome(r.score);
     h += `<div class="card"><h4><span>${esc(name(c))}</span><span class="${o === "correct" ? "ok" : "ko"}">${OUTCOME[o]}</span></h4>`;
     if (!d) { h += `<div class="ko">${esc(r.error)}</div><pre>${esc(r.raw)}</pre></div>`; continue; }
-    h += `<div>${verdict(d.verdict)}${d.escalation_reason ? ` <span class="ci">${esc(d.escalation_reason)}</span>` : ""} <span class="ci">confidence ${pct(d.confidence)}, ${r.latency_s} s</span></div><p>${esc(d.summary)}</p>`;
+    h += `<div>${verdict(d.verdict)}${d.escalation_reason ? ` <span class="ci">${esc(d.escalation_reason)}</span>` : ""} <span class="ci">confidence ${pct(d.confidence)}${c.provider === "recorded" ? ", recorded session" : `, ${r.latency_s} s`}</span></div><p>${esc(d.summary)}</p>`;
     h += claims("Conditions", d.conditions, c.key, cs.id) + claims("Required actions", d.required_actions, c.key, cs.id) + claims("Risks", d.risks, c.key, cs.id);
     if (d.open_questions && d.open_questions.length) h += `<div class="label">Open questions</div><ul>${d.open_questions.map((q) => `<li>${esc(q.text)}</li>`).join("")}</ul>`;
     if (d.citations && d.citations.length) h += `<div class="label">Sources</div><div>${d.citations.map((x) => citeChip(c.key, cs.id, x.id)).join("")}</div>`;

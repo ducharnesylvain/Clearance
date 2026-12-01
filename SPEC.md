@@ -246,3 +246,4 @@ A human (the product owner) labels faithfulness on a random 25% of outputs. The 
 | D7 | Reference models | Free open-weight models run locally through Ollama; vendor models optional with your own key (2026-12-01, replaces D5 as the reference) |
 | D8 | Demo | Static replay page of recorded runs instead of a live demo (2026-12-01, replaces D3 and D4) |
 | D9 | Test set framing | Kept at 40 cases, reported as an evaluation suite with 95% intervals, not as a benchmark (2026-12-01) |
+| D10 | Claude as an assistant | Haiku 5.5 and Opus 5.5 scored from recorded assistant sessions (no API), labelled as such; controlled API run to follow (2026-12-01) |

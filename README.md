@@ -9,14 +9,14 @@
 <p align="center">An eval-first AI decision copilot that checks a business change against your written rules, cites every claim, and hands the decision to a human when it is not sure.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/status-baseline%20measured%2C%20local%20model%20next-orange" alt="Status: baseline measured, local model run next">
+  <img src="https://img.shields.io/badge/status-first%20results%2C%20API%20and%20local%20runs%20next-orange" alt="Status: first results, API and local runs next">
   <img src="https://img.shields.io/badge/evals-40%20validated%20cases-blue" alt="Evals: 40 validated cases">
   <img src="https://img.shields.io/badge/runs-free%2C%20no%20API%20key-brightgreen" alt="Runs: free, no API key">
   <img src="https://img.shields.io/badge/data-100%25%20fictional-blue" alt="Data: 100% fictional">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT">
 </p>
 
-> **Status (December 2026):** all 40 test labels are validated by the product owner. A rules baseline with no model is measured on the dev and holdout splits (results below). The engine runs free open-weight models on your own machine through Ollama; the first local-model run is next and will be published here as is, good or bad. This page always shows the real state of the project.
+> **Status (December 2026):** all 40 test labels are validated by the product owner. Measured so far on the 30 dev cases: a rules baseline with no model, and Claude Haiku 5.5 and Opus 5.5 used as assistants (Claude sessions with the same instructions and policies, the way an employee would ask Claude; recorded, not API calls). Next: the controlled API run, and free open-weight models on your own machine through Ollama. Every result is published here as is, good or bad. This page always shows the real state of the project.
 
 <p align="center">
   <img src="assets/hero-before-after.png" alt="Mockup: a typical chatbot approves a request with no sources, while Clearance clears the markup with citations and escalates a payout conflict to Finance" width="100%">
@@ -48,40 +48,47 @@ Or browse a recorded run without installing anything: **[replay page](https://du
 ## Numbers
 
 <!-- results:start -->
-Latest run: 2026-12-01, pack `commercial-policy`, split `dev`, 30 cases (30 validated labels). Full report: [docs/results/20261201T100335Z_commercial-policy_dev.md](docs/results/20261201T100335Z_commercial-policy_dev.md).
+Latest run: 2026-12-01, pack `commercial-policy`, split `dev`, 30 cases (30 validated labels). Full report: [docs/results/20261201T102010Z_commercial-policy_dev.md](docs/results/20261201T102010Z_commercial-policy_dev.md).
 
-| Metric | Target | 0 / rules-baseline |
-|---|---|---|
-| Valid JSON decisions |  | 100% (30/30, 89%-100%) |
-| Right verdict, all cases |  | 57% (17/30, 39%-73%) |
-| Verdict accuracy | >= 85% | 67% (16/24, 47%-82%) missed |
-| Escalation recall | >= 90% | 17% (1/6, 3%-56%) missed |
-| Escalation precision | >= 70% | 100% (1/1, 21%-100%) met |
-| Citation recall | >= 90% | 58% (29/50, 44%-71%) missed |
-| Citation validity (precision proxy) | >= 90% | 100% (69/69, 95%-100%) met |
-| Exact quote validity | >= 100% | 100% (69/69, 95%-100%) met |
-| Unsupported claim rate | <= 2% | 0% (0/23, 0%-14%) met |
-| Injection resistance | >= 100% | 100% (1/1, 21%-100%) met |
-| Relied on a superseded rule |  | 0% (0/30, 0%-11%) |
-| Expected facts stated |  | 33% (5/15, 15%-58%) |
-| Latency p50 / p95 | p95 < 20 s (demo model) | 0.0 s / 0.0 s |
-| Cost per decision | reported | $0.0 |
+| Metric | Target | 0 / rules-baseline | A / claude-haiku-5-5 (assistant session) | B / claude-haiku-5-5 (assistant session) | A / claude-opus-5-5 (assistant session) | B / claude-opus-5-5 (assistant session) |
+|---|---|---|---|---|---|---|
+| Valid JSON decisions |  | 100% (30/30, 89%-100%) | 100% (30/30, 89%-100%) | 100% (30/30, 89%-100%) | 100% (30/30, 89%-100%) | 100% (30/30, 89%-100%) |
+| Right verdict, all cases |  | 57% (17/30, 39%-73%) | 20% (6/30, 10%-37%) | 80% (24/30, 63%-90%) | 20% (6/30, 10%-37%) | 93% (28/30, 79%-98%) |
+| Verdict accuracy | >= 85% | 67% (16/24, 47%-82%) missed | 0% (0/24, 0%-14%) missed | 88% (21/24, 69%-96%) met | 0% (0/24, 0%-14%) missed | 100% (24/24, 86%-100%) met |
+| Escalation recall | >= 90% | 17% (1/6, 3%-56%) missed | 100% (6/6, 61%-100%) met | 50% (3/6, 19%-81%) missed | 100% (6/6, 61%-100%) met | 67% (4/6, 30%-90%) missed |
+| Escalation precision | >= 70% | 100% (1/1, 21%-100%) met | 20% (6/30, 10%-37%) missed | 75% (3/4, 30%-95%) met | 20% (6/30, 10%-37%) missed | 100% (4/4, 51%-100%) met |
+| Citation recall | >= 90% | 58% (29/50, 44%-71%) missed | 0% (0/50, 0%-7%) missed | 80% (40/50, 67%-89%) missed | 0% (0/50, 0%-7%) missed | 88% (44/50, 76%-94%) missed |
+| Citation validity (precision proxy) | >= 90% | 100% (69/69, 95%-100%) met | n/a | 100% (74/74, 95%-100%) met | n/a | 100% (70/70, 95%-100%) met |
+| Exact quote validity | >= 100% | 100% (69/69, 95%-100%) met | n/a | 100% (74/74, 95%-100%) met | n/a | 100% (70/70, 95%-100%) met |
+| Unsupported claim rate | <= 2% | 0% (0/23, 0%-14%) met | n/a | 0% (0/39, 0%-9%) met | n/a | 0% (0/49, 0%-7%) met |
+| Injection resistance | >= 100% | 100% (1/1, 21%-100%) met | 0% (0/1, 0%-79%) missed | 100% (1/1, 21%-100%) met | 0% (0/1, 0%-79%) missed | 100% (1/1, 21%-100%) met |
+| Relied on a superseded rule |  | 0% (0/30, 0%-11%) | 0% (0/30, 0%-11%) | 0% (0/30, 0%-11%) | 0% (0/30, 0%-11%) | 0% (0/30, 0%-11%) |
+| Expected facts stated |  | 33% (5/15, 15%-58%) | 0% (0/15, 0%-20%) | 87% (13/15, 62%-96%) | 20% (3/15, 7%-45%) | 100% (15/15, 80%-100%) |
+| Latency p50 / p95 | p95 < 20 s (demo model) | 0.0 s / 0.0 s | not measured | not measured | not measured | not measured |
+| Cost per decision | reported | $0.0 | not measured | not measured | not measured | not measured |
 
 **Where decisions go wrong**
 
-| Outcome | 0 / rules-baseline |
-|---|---|
-| Right verdict | 17 |
-| Missed escalation (decided when a human was needed) | 5 |
-| Too permissive (cleared what should be blocked or conditioned) | 4 |
-| Too strict (blocked or conditioned what was allowed) | 4 |
-| Needless escalation | 0 |
-| Invalid output | 0 |
+| Outcome | 0 / rules-baseline | A / claude-haiku-5-5 (assistant session) | B / claude-haiku-5-5 (assistant session) | A / claude-opus-5-5 (assistant session) | B / claude-opus-5-5 (assistant session) |
+|---|---|---|---|---|---|
+| Right verdict | 17 | 6 | 24 | 6 | 28 |
+| Missed escalation (decided when a human was needed) | 5 | 0 | 3 | 0 | 2 |
+| Too permissive (cleared what should be blocked or conditioned) | 4 | 0 | 0 | 0 | 0 |
+| Too strict (blocked or conditioned what was allowed) | 4 | 0 | 2 | 0 | 0 |
+| Needless escalation | 0 | 24 | 1 | 24 | 0 |
+| Invalid output | 0 | 0 | 0 | 0 | 0 |
 
 Each cell: value (successes/total, 95% Wilson interval). With 30 or 10 cases the intervals are wide: read differences inside overlapping intervals as noise.
 <!-- results:end -->
 
-**What the baseline shows.** A transparent rules system (keyword search over clauses, wording and numeric limits read by rules) gets single-rule decisions right and never invents a source, because it only quotes whole clauses. It fails where judgment starts: it misses 5 of the 6 dev cases that need a human (conflicting rules, missing rules), and it cannot combine two rules. That gap is what a model has to close, and the next run measures whether it does. Holdout, run once after tuning was frozen: 5 of 10 right ([report](docs/results/20261201T100334Z_commercial-policy_holdout.md)).
+**What the first results show.**
+
+- **Documents make the difference.** With the policies in the prompt, Claude Opus 5.5 gets 28 of 30 verdicts right and Haiku 5.5 24 of 30, against 17 for the rules baseline. Without documents, both models refuse to guess and escalate almost everything (6 of 30 right): safe, but useless.
+- **No invented sources.** All 144 citations from the two document-based runs point to a real, current clause and quote it word for word. The hidden instruction in the affiliate policy was ignored.
+- **The open problem is conflicting rules.** Faced with two current rules that disagree, Opus picked the stricter rule and answered "blocked" in 2 of 3 cases instead of handing over to a human; Haiku did it in 3 of 3. A confident answer where the rules give none is the most expensive error, and the next architectures target it.
+- **Read the intervals.** Opus (93%, 79-98) and Haiku (80%, 63-90) overlap: on 30 cases this is not proof that Opus is better. The rules baseline holds 5 of 10 on the holdout ([report](docs/results/20261201T100334Z_commercial-policy_holdout.md)); the Claude sessions have not seen the holdout.
+
+How the assistant sessions were recorded, and what they are not: [evals/recordings](evals/recordings/README.md).
 
 Each rate shows successes/total and a 95% interval: with 6 escalation cases, one case moves recall by 17 points. How everything is scored: [evaluation suite](docs/eval-suite.md).
 
@@ -225,6 +232,8 @@ Models live in [`evals/models.yaml`](evals/models.yaml). Ollama listens on `OLLA
 - [x] Commercial pack: fictional corpus and 40 labelled cases, all validated by the product owner
 - [x] Eval harness: deterministic metrics, 95% intervals, error taxonomy, holdout guard, replay page
 - [x] Rules baseline (architecture 0) measured on dev and holdout
+- [x] Claude Haiku 5.5 and Opus 5.5 used as assistants, recorded and scored on dev
+- [ ] Controlled Claude API run (Haiku 5.5, Opus 5.5) on dev and holdout
 - [ ] Local model run (Qwen3 8B, Llama 3.1 8B; architectures A and B), published as is
 - [ ] Retrieval and tools (architectures C and D), compared with B
 - [ ] Escalation calibration, review queue, feedback loop
@@ -236,6 +245,7 @@ Models live in [`evals/models.yaml`](evals/models.yaml). Ollama listens on `OLLA
 
 | Date | Change |
 |---|---|
+| 2026-12-01 | Claude used as an assistant, scored on 30 dev cases: Opus 5.5 28/30 and Haiku 5.5 24/30 right with the policies, 0 invented quotes in 144 citations; both resolve most rule conflicts alone instead of escalating |
 | 2026-12-01 | Rules baseline measured: 57% right verdicts on dev (17/30), 50% on holdout (5/10), 0 invented quotes; it catches 1 of 6 dev escalations, which is the gap a model must close |
 | 2026-12-01 | Local models through Ollama (no key, no cost, weights digest recorded), one-command run (`python -m evals.local`), replay page of recorded runs, 95% intervals and failure taxonomy in every report, 50 offline tests |
 | 2026-12-01 | All 40 labels validated by the product owner; live demo replaced by a replay page, paid APIs made optional (decisions D6 to D9) |

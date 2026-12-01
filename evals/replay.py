@@ -39,7 +39,7 @@ def build(run_dir: Path, pack_root: Path | None = None) -> str:
         "run": summary["run"], "date": summary["date_utc"], "pack": pack.title, "split": summary["split"],
         "labels": summary["label_status"],
         "configs": [{"key": f"{c['arch']}|{c['model']}", "arch": c["arch"], "model": c["model"],
-                     "model_id": c["model_id"], "digest": c.get("model_digest"), "metrics": c["metrics"],
+                     "model_id": c["model_id"], "provider": c.get("provider"), "digest": c.get("model_digest"), "metrics": c["metrics"],
                      "latency": c["latency"]} for c in summary["configs"]],
         "cases": [{k: cases[cid].get(k) for k in ("id", "category", "request", "context", "expected_verdict",
                                                    "expected_escalation_reason", "rationale", "must_cite")}

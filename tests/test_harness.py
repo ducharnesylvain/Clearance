@@ -199,3 +199,17 @@ def test_failure_modes_name_the_direction_of_the_error(pack, cases):
     s = score_case(cases["CP-034"], Decision.model_validate(answer(verdict="clear")), pack)
     assert failure_mode(s) == "missed_escalation"
     assert failure_mode(score_case(cases["CP-001"], None, pack)) == "invalid_output"
+
+
+def test_recorded_model_replays_by_architecture_and_request(pack, tmp_path):
+    from clearance.models import ModelSpec, RecordedModel
+    rec = tmp_path / "rec.jsonl"
+    rec.write_text("\n".join(json.dumps(r) for r in [
+        {"arch": "A", "request": "Do X.", "text": json.dumps(answer(verdict="blocked"))},
+        {"arch": "B", "request": "Do X.", "text": json.dumps(answer(verdict="clear"))},
+    ]))
+    model = RecordedModel(ModelSpec("r", "recorded", "r", recording=str(rec)))
+    assert run(pack, model, "A", "Do X.").decision.verdict == "blocked"
+    assert run(pack, model, "B", "Do X.").decision.verdict == "clear"
+    with pytest.raises(RuntimeError, match="no A answer"):
+        run(pack, model, "A", "Do Y.")

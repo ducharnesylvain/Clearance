@@ -46,6 +46,7 @@ class ModelSpec:
     price_in_per_mtok: float | None = None
     price_out_per_mtok: float | None = None
     context_tokens: int | None = None  # local models only: context window to request
+    recording: str | None = None  # recorded models only: JSONL of answers captured outside the API
 
     def cost(self, input_tokens: int, output_tokens: int) -> float | None:
         if self.price_in_per_mtok is None or self.price_out_per_mtok is None:
@@ -168,6 +169,26 @@ class OllamaModel:
                           resp.get("eval_count", 0), time.perf_counter() - t0)
 
 
+class RecordedModel:
+    """Replays answers captured outside this harness (for example Claude used as an assistant, as an employee would).
+
+    The recording is a JSONL file of {"arch", "request", "text"}. Answers are matched to the prompt the engine
+    builds, so they are scored exactly like live answers. Tokens and latency were not measured and read as 0.
+    """
+
+    def __init__(self, spec: ModelSpec):
+        self.name, self.model_id, self.spec = spec.name, spec.model_id, spec
+        rows = [json.loads(line) for line in Path(spec.recording).read_text(encoding="utf-8").splitlines() if line.strip()]
+        self.answers = {(r["arch"], r["request"]): r["text"] for r in rows}
+
+    def complete(self, system: str, user: str) -> Completion:
+        arch = "B" if "<document " in user else "A"
+        request = next(line[len("Request: "):] for line in user.splitlines() if line.startswith("Request: "))
+        if (arch, request) not in self.answers:
+            raise RuntimeError(f"{self.spec.recording} has no {arch} answer for: {request}")
+        return Completion(self.answers[(arch, request)], 0, 0, 0.0)
+
+
 class FakeModel:
     """Deterministic stand-in for tests and offline dry runs."""
 
@@ -180,7 +201,7 @@ class FakeModel:
         return Completion(text, len(system + user) // 4, len(text) // 4, 0.0)
 
 
-PROVIDERS = {"ollama": OllamaModel, "anthropic": AnthropicModel, "openai": OpenAIModel, "google": GoogleModel}
+PROVIDERS = {"recorded": RecordedModel, "ollama": OllamaModel, "anthropic": AnthropicModel, "openai": OpenAIModel, "google": GoogleModel}
 
 
 def build_model(spec: ModelSpec) -> Model:
