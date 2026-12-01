@@ -8,6 +8,8 @@
 
 <p align="center">An eval-first AI decision copilot that checks a business change against your written rules, cites every claim, and hands the decision to a human when it is not sure.</p>
 
+<p align="center">Built solo by <strong>Sylvain Ducharne</strong>, product leader in platforms, marketplaces and AI · <a href="https://www.linkedin.com/in/sylvainducharne/">LinkedIn</a> · <a href="docs/case-study.md">Case study</a></p> <!-- sensitive-ok: author credit chosen by the owner -->
+
 <p align="center">
   <img src="https://img.shields.io/badge/status-first%20results%2C%20API%20and%20local%20runs%20next-orange" alt="Status: first results, API and local runs next">
   <img src="https://img.shields.io/badge/evals-40%20validated%20cases-blue" alt="Evals: 40 validated cases">
@@ -16,12 +18,15 @@
   <img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT">
 </p>
 
-> **Status (December 2026):** all 40 test labels are validated by the product owner. Measured so far on the 30 dev cases: a rules baseline with no model, and Claude Haiku 5.5 and Opus 5.5 used as assistants (Claude sessions with the same instructions and policies, the way an employee would ask Claude; recorded, not API calls). Next: the controlled API run, and free open-weight models on your own machine through Ollama. Every result is published here as is, good or bad. This page always shows the real state of the project.
+<p align="center"><a href="https://codespaces.new/ducharnesylvain/Clearance"><img src="https://github.com/codespaces/badge.svg" alt="Open in GitHub Codespaces"></a></p>
+
+**The finding so far.** Used as an assistant with the policies in hand, Claude Opus 5.5 gets 28 of 30 decisions right and does not invent a single source. But when two rules conflict, it picked one and answered alone in 2 of 3 cases instead of asking a human. That is the most expensive kind of mistake, and Clearance is built to measure it and catch it.
 
 <p align="center">
-  <img src="assets/hero-before-after.png" alt="Mockup: a typical chatbot approves a request with no sources, while Clearance clears the markup with citations and escalates a payout conflict to Finance" width="100%">
-  <br><sub>Mockup of the target behaviour. Real, recorded decisions are in the replay page and the results below.</sub>
+  <img src="assets/results.svg" alt="Right verdicts on 30 dev cases: rules baseline 17, Claude Haiku 5.5 with policies 24, Claude Opus 5.5 with policies 28, either model without policies 6, with 95% intervals" width="100%">
 </p>
+
+> **Status (December 2026):** all 40 test labels are validated by the product owner. Measured so far on the 30 dev cases: a rules baseline with no model, and Claude Haiku 5.5 and Opus 5.5 used as assistants (Claude sessions with the same instructions and policies, the way an employee would ask Claude; recorded, not API calls). Next: the controlled API run, and free open-weight models on your own machine through Ollama. Every result is published here as is, good or bad. This page always shows the real state of the project.
 
 Teams launch new commercial rules all the time: a markup, a fee, a new payout schedule. Someone has to check each one against policies that live in scattered documents and in a few experts' heads. Clearance gives that first answer in seconds, with sources, and **knows when to stop**. A human always signs off.
 
@@ -29,7 +34,7 @@ Teams launch new commercial rules all the time: a markup, a fee, a new payout sc
 
 ## Try it in two minutes, for free
 
-No account, no API key, nothing leaves your machine.
+No account, no API key, nothing leaves your machine. Fastest: click **Open in GitHub Codespaces** above; the baseline runs by itself in your browser. Or on your machine:
 
 ```bash
 git clone https://github.com/ducharnesylvain/Clearance && cd Clearance
@@ -92,6 +97,22 @@ How the assistant sessions were recorded, and what they are not: [evals/recordin
 
 Each rate shows successes/total and a 95% interval: with 6 escalation cases, one case moves recall by 17 points. How everything is scored: [evaluation suite](docs/eval-suite.md).
 
+## What this project shows
+
+Clearance is a portfolio project for AI product leadership. Each part maps to a decision a Principal AI PM has to make on a real product:
+
+| Skill | Where to see it |
+|---|---|
+| Define what "good" means before building | [Evaluation suite](docs/eval-suite.md): 40 labelled cases, adversarial categories, error taxonomy |
+| Decide on evidence, not demos | A rules floor, models with and without documents, 95% intervals, a protected holdout ([results](docs/results/)) |
+| Know where a model must stop | Escalation is the top metric; the finding above is about it |
+| Trade quality, cost and risk | Free local models as reference, vendor models with your own key, cost per decision in every report |
+| Design the human in the loop | Verdict contract with a named approver or a human escalation ([spec](SPEC.md)) |
+| Write decisions down | [Decision log](docs/decisions.md), D1 to D10, each with its trade-off |
+| Ship | CI on every change, one-command runs, a [replay page](https://ducharnesylvain.github.io/Clearance/) anyone can browse |
+
+The one-page story, from problem to what I would do next: [case study](docs/case-study.md).
+
 ## How it works
 
 ```mermaid
@@ -112,6 +133,11 @@ flowchart LR
     H -->|correction| G
     G --> V[Eval harness<br/>runs on every change]
 ```
+
+<p align="center">
+  <img src="assets/hero-before-after.png" alt="Mockup: a typical chatbot approves a request with no sources, while Clearance clears the markup with citations and escalates a payout conflict to Finance" width="100%">
+  <br><sub>Mockup of the target behaviour. Real, recorded decisions are in the replay page and the results above.</sub>
+</p>
 
 ### Example
 
@@ -245,6 +271,7 @@ Models live in [`evals/models.yaml`](evals/models.yaml). Ollama listens on `OLLA
 
 | Date | Change |
 |---|---|
+| 2026-12-01 | Front page reworked for readers in a hurry: headline finding, results chart generated from the published run, one-click Codespaces run, skills map and a one-page [case study](docs/case-study.md) |
 | 2026-12-01 | Claude used as an assistant, scored on 30 dev cases: Opus 5.5 28/30 and Haiku 5.5 24/30 right with the policies, 0 invented quotes in 144 citations; both resolve most rule conflicts alone instead of escalating |
 | 2026-12-01 | Rules baseline measured: 57% right verdicts on dev (17/30), 50% on holdout (5/10), 0 invented quotes; it catches 1 of 6 dev escalations, which is the gap a model must close |
 | 2026-12-01 | Local models through Ollama (no key, no cost, weights digest recorded), one-command run (`python -m evals.local`), replay page of recorded runs, 95% intervals and failure taxonomy in every report, 50 offline tests |
@@ -258,6 +285,7 @@ Models live in [`evals/models.yaml`](evals/models.yaml). Ollama listens on `OLLA
 ## Key documents
 
 - [Product spec](SPEC.md): what is built, how it is measured
+- [Case study](docs/case-study.md): the project in one page
 - [Evaluation suite](docs/eval-suite.md): what is measured, how to read it, how to score your own system
 - [Decision log](docs/decisions.md): every non-trivial choice and its trade-off
 - [Wandrel pack](domains/commercial-policy/): fictional world, labelling guide, [label review sheet](domains/commercial-policy/cases/REVIEW.md)
