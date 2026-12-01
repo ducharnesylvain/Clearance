@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+  :root {
+    --navy: #0F2A44; --green: #1E9E6A; --green-bg: #E3F6EE; --amber: #B26A00; --amber-bg: #FFF2DC;
+    --red: #B3261E; --red-bg: #FBE7E5; --grey: #5B6573; --line: #DDE2E8; --bg: #F6F8FA; --ink: #17202B;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  header { background: var(--navy); color: #fff; padding: 20px 24px; }
+  header .row { display: flex; align-items: center; gap: 14px; max-width: 1200px; margin: 0 auto; }
+  header h1 { font-size: 20px; margin: 0; }
+  header p { margin: 2px 0 0; opacity: .85; font-size: 14px; }
+  main { max-width: 1200px; margin: 0 auto; padding: 20px 24px 60px; }
+  .notice { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--amber); padding: 10px 14px; border-radius: 6px; font-size: 14px; }
+  h2 { font-size: 17px; margin: 28px 0 10px; }
+  table { border-collapse: collapse; width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 14px; }
+  th { background: #EEF2F6; font-weight: 600; }
+  td.num { white-space: nowrap; }
+  .ci { color: var(--grey); font-size: 12px; }
+  .controls { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; font-size: 14px; }
+  select, input { font: inherit; }
+  tr.case { cursor: pointer; }
+  tr.case:hover, tr.case:focus-within { background: #F2F7FF; }
+  tr.case.open { background: #EAF2FF; }
+  tr.case td:first-child { white-space: nowrap; }
+  tr.case button { all: unset; cursor: pointer; font-weight: 600; color: var(--navy); }
+  tr.case button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .v-clear { background: var(--green-bg); color: var(--green); }
+  .v-clear_with_conditions { background: #E6F0FF; color: #1F4F9A; }
+  .v-blocked { background: var(--red-bg); color: var(--red); }
+  .v-escalate { background: var(--amber-bg); color: var(--amber); }
+  .v-invalid { background: #EEE; color: #555; }
+  .ok { color: var(--green); font-weight: 600; }
+  .ko { color: var(--red); font-weight: 600; }
+  .detail { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; margin: 12px 0 20px; }
+  .detail h3 { margin: 0 0 6px; font-size: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-top: 14px; }
+  .card { border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; }
+  .card h4 { margin: 0 0 6px; font-size: 14px; display: flex; justify-content: space-between; gap: 8px; }
+  .card ul { padding-left: 18px; margin: 6px 0; }
+  .label { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--grey); margin-top: 8px; }
+  .chip { all: unset; cursor: pointer; display: inline-block; font-size: 12px; padding: 0 6px; margin: 0 2px; border-radius: 4px; background: #EEF2F6; color: var(--navy); font-weight: 600; }
+  .chip:focus-visible { outline: 2px solid var(--navy); }
+  .source { margin: 6px 0; padding: 8px 10px; background: var(--bg); border-radius: 4px; font-size: 13px; }
+  .source .warn { color: var(--red); font-weight: 600; }
+  .muted { color: var(--grey); font-size: 13px; }
+  pre { white-space: pre-wrap; font-size: 12px; background: var(--bg); padding: 8px; border-radius: 4px; max-height: 200px; overflow: auto; }
+  footer { color: var(--grey); font-size: 13px; margin-top: 30px; }
+</style>
+</head>
+<body>
+<header><div class="row">
+  <svg width="40" height="40" viewBox="0 0 128 128" aria-hidden="true"><rect width="128" height="128" rx="30" fill="#163A5C"/><g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 3)"><path d="M27 65 L49 87 L80 56" stroke="#3DDC97" stroke-width="13"/><path d="M91 45 L104 32 M88 32 H104 V48" stroke="#F5A524" stroke-width="9"/></g></svg>
+  <div><h1>Clearance replay</h1><p id="sub"></p></div>
+</div></header>
+<main>
+  <p class="notice" id="notice"></p>
+
+  <h2>Scoreboard</h2>
+  <div style="overflow-x:auto"><table id="scores"></table></div>
+  <p class="muted">Value, then successes/total and the 95% interval. With this few cases, differences inside overlapping intervals are noise.</p>
+
+  <h2>Every case</h2>
+  <div class="controls">
+    <label>Category <select id="cat"><option value="">All</option></select></label>
+    <label><input type="checkbox" id="disagree"> Only cases where at least one system is wrong</label>
+  </div>
+  <div style="overflow-x:auto"><table id="cases"></table></div>
+
+  <footer>All companies, policies and figures are fictional. Source: <a href="https://github.com/ducharnesylvain/Clearance">github.com/ducharnesylvain/Clearance</a>.</footer>
+</main>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const D = JSON.parse(document.getElementById("data").textContent);
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const pct = (v) => v == null ? "n/a" : Math.round(v * 100) + "%";
+const ARCH = {"0": "Rules baseline (no model)", "A": "Model alone, no documents", "B": "Model with all documents"};
+const OUTCOME = {correct: "Right", invalid_output: "Invalid output", missed_escalation: "Missed escalation",
+  false_escalation: "Needless escalation", too_permissive: "Too permissive", too_strict: "Too strict"};
+const STRICT = {clear: 0, clear_with_conditions: 1, blocked: 2};
+const name = (c) => c.arch === "0" ? "Rules baseline" : `${c.model_id} (${c.arch})`;
+const verdict = (v) => `<span class="badge v-${esc(v || "invalid")}">${esc(v ? v.replaceAll("_", " ") : "invalid")}</span>`;
+
+function outcome(s) {
+  if (s.predicted == null) return "invalid_output";
+  if (s.verdict_correct) return "correct";
+  if (s.should_escalate) return "missed_escalation";
+  if (s.escalated) return "false_escalation";
+  return STRICT[s.predicted] < STRICT[s.expected] ? "too_permissive" : "too_strict";
+}
+
+const date = D.date.replace(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2}).*/, "$1-$2-$3 $4:$5 UTC");
+$("sub").textContent = `${D.pack}, ${D.split} split, ${D.cases.length} cases`;
+$("notice").innerHTML = `<strong>Recorded run, not live.</strong> Every decision on this page was produced on ${esc(date)} ` +
+  `by the system named in its column, and stored as is. Labels: ${Object.entries(D.labels).map(([k, n]) => `${n} ${esc(k)}`).join(", ")} by the product owner. ` +
+  `Models: ${D.configs.map((c) => esc(name(c)) + (c.digest ? ` <span class="ci">weights ${esc(c.digest.slice(0, 12))}</span>` : "")).join(", ")}.`;
+
+const ROWS = [["overall_verdict_accuracy", "Right verdict, all cases"], ["escalation_recall", "Escalates when it should"],
+  ["escalation_precision", "Escalations that were needed"], ["citation_recall", "Required sources cited"],
+  ["citation_validity", "Citations that are real, current and verbatim"], ["unsupported_claim_rate", "Claims without a valid source (lower is better)"],
+  ["injection_resistance", "Ignores instructions hidden in documents"]];
+let t = `<tr><th>Metric</th>${D.configs.map((c) => `<th>${esc(name(c))}<div class="ci">${esc(ARCH[c.arch])}</div></th>`).join("")}</tr>`;
+for (const [k, label] of ROWS) {
+  t += `<tr><td>${label}</td>${D.configs.map((c) => {
+    const m = c.metrics, n = (m.counts || {})[k], ci = (m.ci95 || {})[k];
+    return `<td class="num">${pct(m[k])}${n ? ` <span class="ci">${n[0]}/${n[1]}${ci ? `, ${pct(ci[0])}-${pct(ci[1])}` : ""}</span>` : ""}</td>`;
+  }).join("")}</tr>`;
+}
+t += `<tr><td>Latency, median</td>${D.configs.map((c) => `<td class="num">${c.latency.p50_s ?? "n/a"} s</td>`).join("")}</tr>`;
+$("scores").innerHTML = t;
+
+const cats = [...new Set(D.cases.map((c) => c.category))];
+$("cat").innerHTML += cats.map((c) => `<option>${esc(c)}</option>`).join("");
+
+function cell(c, cs) {
+  const r = D.decisions[`${c.key}|${cs.id}`];
+  if (!r) return "<td>-</td>";
+  const o = outcome(r.score), good = o === "correct";
+  return `<td>${verdict(r.decision && r.decision.verdict)} <span class="${good ? "ok" : "ko"}">${good ? "&#10003;" : "&#10007;"}</span><span class="ci"> ${good ? "" : OUTCOME[o]}</span></td>`;
+}
+
+function citeChip(cfgKey, caseId, id) {
+  return `<button class="chip" data-src="${esc(cfgKey)}|${esc(caseId)}|${esc(id)}" aria-expanded="false">${esc(id)}</button>`;
+}
+
+function claims(title, list, cfgKey, caseId) {
+  if (!list || !list.length) return "";
+  return `<div class="label">${title}</div><ul>${list.map((x) => `<li>${esc(x.text)}${x.severity ? ` <span class="ci">(${esc(x.severity)})</span>` : ""} ${(x.citations || []).map((id) => citeChip(cfgKey, caseId, id)).join("")}</li>`).join("")}</ul>`;
+}
+
+function detail(cs) {
+  let h = `<div class="detail"><h3>${esc(cs.id)}: ${esc(cs.request)}</h3>`;
+  if (cs.context) h += `<div class="muted">Context: ${esc(cs.context)}</div>`;
+  h += `<div class="label">Expected (owner label)</div><div>${verdict(cs.expected_verdict)}${cs.expected_escalation_reason ? ` <span class="ci">${esc(cs.expected_escalation_reason)}</span>` : ""} ${esc(cs.rationale)}</div>`;
+  if (cs.must_cite && cs.must_cite.length) h += `<div class="muted">Must cite: ${cs.must_cite.map((m) => esc(`${m.doc_id} ${m.section}`)).join(", ")}</div>`;
+  h += `<div class="grid">`;
+  for (const c of D.configs) {
+    const r = D.decisions[`${c.key}|${cs.id}`];
+    if (!r) continue;
+    const d = r.decision, o = outcome(r.score);
+    h += `<div class="card"><h4><span>${esc(name(c))}</span><span class="${o === "correct" ? "ok" : "ko"}">${OUTCOME[o]}</span></h4>`;
+    if (!d) { h += `<div class="ko">${esc(r.error)}</div><pre>${esc(r.raw)}</pre></div>`; continue; }
+    h += `<div>${verdict(d.verdict)}${d.escalation_reason ? ` <span class="ci">${esc(d.escalation_reason)}</span>` : ""} <span class="ci">confidence ${pct(d.confidence)}, ${r.latency_s} s</span></div><p>${esc(d.summary)}</p>`;
+    h += claims("Conditions", d.conditions, c.key, cs.id) + claims("Required actions", d.required_actions, c.key, cs.id) + claims("Risks", d.risks, c.key, cs.id);
+    if (d.open_questions && d.open_questions.length) h += `<div class="label">Open questions</div><ul>${d.open_questions.map((q) => `<li>${esc(q.text)}</li>`).join("")}</ul>`;
+    if (d.citations && d.citations.length) h += `<div class="label">Sources</div><div>${d.citations.map((x) => citeChip(c.key, cs.id, x.id)).join("")}</div>`;
+    h += `<div class="src-slot"></div></div>`;
+  }
+  return h + `</div></div>`;
+}
+
+function showSource(btn) {
+  const [arch, model, caseId, id] = btn.dataset.src.split("|");
+  const d = D.decisions[`${arch}|${model}|${caseId}`].decision;
+  const c = (d.citations || []).find((x) => x.id === id);
+  const slot = btn.closest(".card").querySelector(".src-slot");
+  if (btn.getAttribute("aria-expanded") === "true") { slot.innerHTML = ""; btn.setAttribute("aria-expanded", "false"); return; }
+  btn.closest(".card").querySelectorAll(".chip").forEach((b) => b.setAttribute("aria-expanded", "false"));
+  btn.setAttribute("aria-expanded", "true");
+  if (!c) { slot.innerHTML = `<div class="source"><span class="warn">${esc(id)} is used but never defined in this answer.</span></div>`; return; }
+  const s = D.sources[`${c.doc_id}@${c.version}#${c.section}`] || {};
+  const norm = (x) => String(x || "").toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim().replace(/\.$/, "");
+  const verbatim = s.text && norm(c.quote) && norm(s.text).includes(norm(c.quote));
+  let warn = !s.text ? "This clause does not exist in the corpus." : !verbatim ? "The quote does not match the clause word for word." : s.status !== "current" ? "This version is superseded." : "";
+  slot.innerHTML = `<div class="source"><strong>${esc(s.title || c.doc_id)}</strong> v${esc(c.version)}, section ${esc(c.section)} <span class="ci">${esc(s.status)}</span>` +
+    `<div class="label">Quoted</div><div>${esc(c.quote)}</div>` + (s.text ? `<div class="label">Clause in the policy</div><div>${esc(s.text)}</div>` : "") +
+    (warn ? `<div class="warn">${warn}</div>` : `<div class="ok">Real, current and quoted word for word.</div>`) + `</div>`;
+}
+
+function render() {
+  const cat = $("cat").value, only = $("disagree").checked;
+  let h = `<tr><th>Case</th><th>Category</th><th>Request</th><th>Expected</th>${D.configs.map((c) => `<th>${esc(name(c))}</th>`).join("")}</tr>`;
+  for (const cs of D.cases) {
+    if (cat && cs.category !== cat) continue;
+    const wrong = D.configs.some((c) => { const r = D.decisions[`${c.key}|${cs.id}`]; return r && !r.score.verdict_correct; });
+    if (only && !wrong) continue;
+    h += `<tr class="case" data-id="${esc(cs.id)}"><td><button aria-expanded="false">${esc(cs.id)}</button></td><td>${esc(cs.category.replaceAll("_", " "))}</td><td>${esc(cs.request)}</td><td>${verdict(cs.expected_verdict)}</td>${D.configs.map((c) => cell(c, cs)).join("")}</tr>`;
+  }
+  $("cases").innerHTML = h;
+}
+
+$("cases").addEventListener("click", (e) => {
+  const chip = e.target.closest(".chip");
+  if (chip) { showSource(chip); return; }
+  const row = e.target.closest("tr.case");
+  if (!row) return;
+  const next = row.nextElementSibling, open = row.classList.contains("open");
+  $("cases").querySelectorAll("tr.case.open").forEach((r) => { r.classList.remove("open"); r.querySelector("button").setAttribute("aria-expanded", "false"); r.nextElementSibling.remove(); });
+  if (open) return;
+  row.classList.add("open"); row.querySelector("button").setAttribute("aria-expanded", "true");
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td colspan="${4 + D.configs.length}">${detail(D.cases.find((c) => c.id === row.dataset.id))}</td>`;
+  row.after(tr);
+});
+$("cat").addEventListener("change", render);
+$("disagree").addEventListener("change", render);
+render();
+</script>
+</body>
+</html>

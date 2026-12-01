@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from dataclasses import dataclass
 
 from pydantic import ValidationError
 
+from . import baseline
 from .models import Completion, Model
 from .pack import Pack
 from .prompts import system_prompt, user_prompt
@@ -36,7 +38,12 @@ def extract_json(text: str) -> dict:
     return obj
 
 
-def run(pack: Pack, model: Model, arch: str, request: str, context: str = "") -> EngineResult:
+def run(pack: Pack, model: Model | None, arch: str, request: str, context: str = "") -> EngineResult:
+    if arch == "0":  # rules baseline: no model is called
+        t0 = time.perf_counter()
+        decision = baseline.decide(pack, request, context)
+        text = decision.model_dump_json()
+        return EngineResult(decision, None, text, Completion(text, 0, 0, time.perf_counter() - t0))
     completion = model.complete(system_prompt(pack), user_prompt(arch, pack, request, context))
     try:
         decision = Decision.model_validate(extract_json(completion.text))

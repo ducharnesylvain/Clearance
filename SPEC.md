@@ -101,6 +101,7 @@ All four run against the same cases and are scored the same way.
 
 | ID | Approach | Why it is in the comparison |
 |---|---|---|
+| 0 | Rules baseline, no model: keyword search over clauses, wording and numeric limits read by rules | Floor: what a transparent system gets without any model (added 2026-12-01, D6) |
 | A | Model only, no documents | Lower bound: how much the model "knows" or invents |
 | B | Whole corpus in the prompt | Strong, simple baseline for a small corpus |
 | C | Retrieval (hybrid keyword and embedding search) | Standard RAG |
@@ -110,8 +111,12 @@ All four run against the same cases and are scored the same way.
 
 ## 8. Models compared
 
+**Amended 2026-12-01 (D7):** the reference runs use free open-weight models served locally by Ollama (Qwen3 8B, Llama 3.1 8B), so anyone can reproduce them without a key or a bill. The vendor models below stay supported as an option ("bring your own key").
+
 | Slot | Model | Role |
 |---|---|---|
+| L1 | Qwen3 8B, local through Ollama | Reference run, reproducible by anyone on an 8 GB GPU or a CPU |
+| L2 | Llama 3.1 8B, local through Ollama | Second model family, same constraints |
 | 1 | Claude Haiku 5.5 (smallest current Claude model) | Cheapest candidate for production |
 | 2 | Claude Opus 5.5 (strongest current Claude model) | Quality ceiling within one vendor |
 | 3 | One current OpenAI GPT model | Cross-vendor comparison |
@@ -181,7 +186,9 @@ A human (the product owner) labels faithfulness on a random 25% of outputs. The 
 
 ## 11. Demo and cost controls
 
-- Live demo on Streamlit Community Cloud (free), using the model with the best quality per cost that meets the targets. Move host only if limits bite.
+**Amended 2026-12-01 (D8):** the demo is a static replay page built from recorded runs ([evals/replay.py](evals/replay.py)), published with GitHub Pages. It shows every case, every recorded decision and every cited clause, dated and labelled as recorded. No live model, no cap, no cost, nothing that can break. The live demo below is dropped.
+
+- *(Superseded by D8)* Live demo on Streamlit Community Cloud (free), using the model with the best quality per cost that meets the targets. Move host only if limits bite.
 - **Daily request cap of 100 live requests** and a per-request token cap; when the cap is reached, the demo switches to precomputed examples.
 - **Precomputed gallery** of about 10 representative cases (including an escalation and an injection attempt) that always works, even without API access.
 - No user input is stored. A banner states that data is fictional and the tool is decision support.
@@ -235,3 +242,7 @@ A human (the product owner) labels faithfulness on a random 25% of outputs. The 
 | D3 | Daily cap for the live demo | 100 live requests per day |
 | D4 | Demo hosting | Streamlit Community Cloud first |
 | D5 | Claude models | Claude Haiku 5.5 and Claude Opus 5.5, to show the full cost and quality range |
+| D6 | Rules baseline | Added as architecture 0: a deterministic system with no model, so every model result is read against a floor (2026-12-01) |
+| D7 | Reference models | Free open-weight models run locally through Ollama; vendor models optional with your own key (2026-12-01, replaces D5 as the reference) |
+| D8 | Demo | Static replay page of recorded runs instead of a live demo (2026-12-01, replaces D3 and D4) |
+| D9 | Test set framing | Kept at 40 cases, reported as an evaluation suite with 95% intervals, not as a benchmark (2026-12-01) |

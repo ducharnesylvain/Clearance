@@ -2,6 +2,21 @@
 
 One entry per non-trivial choice: context, decision, why, trade-off. Newest first.
 
+## 2026-12-01: Finish without paid APIs (owner decisions D6 to D9)
+
+Context: the owner wants the project complete and reproducible by anyone, without paying for or exposing an API key, and without anything that looks staged.
+
+| Decision | Choice | Why | Trade-off |
+|---|---|---|---|
+| Labels | All 40 labels validated by the product owner | Numbers mean nothing on draft labels | One annotator only, stated in the limits |
+| D6: rules baseline | New architecture 0: BM25 over clauses, effect read from wording, numeric limits checked against the request, approval matrix routing, conflict check on the two best clauses. Every claim quotes a whole clause | A model result is only meaningful against a floor; it also shows exactly which decisions need a model (conflicts, missing rules, multi-rule reasoning) | Engineering time on a component that will lose on the hard categories, by design |
+| Baseline tuning | Thresholds chosen by grid search on the 30 dev cases only (best: minimum score 6, relevance ratio 0.8, conflict ratio 0.95, 3 clauses); 3-entry glossary and approval document declared in pack.yaml from corpus vocabulary; holdout run once, after tuning was frozen | Standard protocol, keeps the holdout honest | Dev numbers are optimistic: 57% right on dev, 50% on holdout (see results) |
+| D7: reference models | Qwen3 8B and Llama 3.1 8B through Ollama (fits an 8 GB GPU, also runs on CPU). Output constrained to the decision schema, temperature 0, seed 0, context set explicitly, weights digest recorded with each run. Vendor adapters kept as an option | Anyone can reproduce the numbers for free, and no data leaves the machine | Small models will miss the targets; the report analyses why instead of hiding it |
+| Context window | 10,240 tokens requested; the adapter refuses a prompt that would not leave room for the answer | Ollama silently cuts prompts that do not fit, which would corrupt architecture B | More GPU memory per call |
+| D8: demo | Static replay page generated from a recorded run, published on GitHub Pages | Cannot break, costs nothing, shows every decision with its sources, clearly labelled as recorded | No "type your own request" box; a visitor can run that locally in one command |
+| D9: test set framing | 40 cases kept; every rate reported with successes/total and a 95% Wilson interval; failures classified (missed escalation, too permissive, too strict, needless escalation, invalid output) | With 6 escalation cases in dev, one case moves recall by 17 points: the interval says so | Fewer headline-friendly numbers |
+| CI | Every pull request runs the baseline on the dev split (no key). A manual workflow runs a local model on the GitHub runner's CPU, or vendor models with keys | Results are reproducible by a third party with no setup | The CPU run takes about two hours; untested until its first run |
+
 ## 2026-10-30: Harness design (M3)
 
 | Decision | Choice | Why | Trade-off |

@@ -21,7 +21,7 @@ START, END = "<!-- results:start -->", "<!-- results:end -->"
 
 def readme_block(summary: dict, report_path: str) -> str:
     table = render_markdown(summary).split("\n", 4)[4]  # drop title and context lines
-    table = table.split("\nCitation validity checks")[0].strip()
+    table = table.split("\nCitation validity checks")[0].strip().replace("## Where decisions go wrong", "**Where decisions go wrong**")
     date = summary["date_utc"]
     when = f"{date[0:4]}-{date[4:6]}-{date[6:8]}"
     return (
