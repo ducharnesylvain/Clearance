@@ -23,20 +23,32 @@ models:
     context_tokens: 10240
     price_in_per_mtok: 0.0
     price_out_per_mtok: 0.0
+  # Vendor models through the API (bring your own key). Prices: platform.claude.com pricing, checked 2026-12-01
+  # (Haiku 5.5 rate for prompts up to 100,000 tokens; every Clearance prompt is far below).
   claude-small:
     provider: anthropic
     model_id: claude-haiku-5-5
     max_tokens: 2000
     temperature: 0.0
-    price_in_per_mtok: null
-    price_out_per_mtok: null
+    price_in_per_mtok: 0.10
+    price_out_per_mtok: 0.50
   claude-large:
     provider: anthropic
     model_id: claude-opus-5-5
     max_tokens: 2000
     temperature: 0.0
-    price_in_per_mtok: null
-    price_out_per_mtok: null
+    price_in_per_mtok: 4.0
+    price_out_per_mtok: 20.0
+  # Claude used as an assistant, the way an employee would: same system prompt and documents, answers
+  # captured in a Claude session (not the API: no temperature control, tokens and cost not measured).
+  claude-small-assistant:
+    provider: recorded
+    model_id: claude-haiku-5-5 (assistant session)
+    recording: evals/recordings/claude-haiku-assistant.jsonl
+  claude-large-assistant:
+    provider: recorded
+    model_id: claude-opus-5-5 (assistant session)
+    recording: evals/recordings/claude-opus-assistant.jsonl
   gpt:
     provider: openai
     model_id: null   # to pin at first run

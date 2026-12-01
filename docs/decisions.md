@@ -2,6 +2,12 @@
 
 One entry per non-trivial choice: context, decision, why, trade-off. Newest first.
 
+## 2026-12-01: Claude as an assistant, recorded (owner decision D10)
+
+| Decision | Choice | Why | Trade-off |
+|---|---|---|---|
+| D10: first Claude results | Score Claude Haiku 5.5 and Opus 5.5 used as assistants (Claude sessions, same system prompt and documents, no API), recorded in `evals/recordings/` and replayed through the normal scorer; the controlled API run follows when a key is set as a GitHub secret | Answers the "why not just ask Claude?" question with evidence, at no cost, today | No temperature control, one session per 30 requests, no cost or latency: labelled everywhere as "assistant session", never as the API baseline |
+
 ## 2026-12-01: Finish without paid APIs (owner decisions D6 to D9)
 
 Context: the owner wants the project complete and reproducible by anyone, without paying for or exposing an API key, and without anything that looks staged.

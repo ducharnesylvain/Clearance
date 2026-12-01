@@ -103,9 +103,11 @@ def main(argv: list[str] | None = None) -> int:
             calls = len(cases) * args.repeats
             cost = spec.cost(tok_in, tok_out)
             configs.append({
-                "arch": arch, "model": model_name, "model_id": spec.model_id, "model_digest": getattr(model, "digest", None),
+                "arch": arch, "model": model_name, "model_id": spec.model_id, "provider": spec.provider,
+                "model_digest": getattr(model, "digest", None),
                 "metrics": _combine(per_repeat),
-                "latency": latency_stats(latencies),
+                # Recorded answers were not timed here: report "not measured", never 0 s.
+            "latency": latency_stats([] if spec.provider == "recorded" else latencies),
                 "tokens": {"input": tok_in, "output": tok_out},
                 "cost_usd_total": None if cost is None else round(cost, 4),
                 "cost_usd_per_decision": None if cost is None else round(cost / calls, 5),
@@ -215,8 +217,10 @@ def render_markdown(summary: dict) -> str:
             cells.append(_cell(c["metrics"], key) + mark)
         lines.append(f"| {label} | {t} | " + " | ".join(cells) + " |")
     lines.append("| Latency p50 / p95 | p95 < 20 s (demo model) | " + " | ".join(
-        f"{c['latency']['p50_s']} s / {c['latency']['p95_s']} s" for c in cfgs) + " |")
+        "not measured" if c["latency"]["p50_s"] is None else f"{c['latency']['p50_s']} s / {c['latency']['p95_s']} s"
+        for c in cfgs) + " |")
     lines.append("| Cost per decision | reported | " + " | ".join(
+        "not measured" if c.get("provider") == "recorded" else
         "not priced" if c["cost_usd_per_decision"] is None else f"${c['cost_usd_per_decision']}" for c in cfgs) + " |")
     lines += ["", "## Where decisions go wrong", "",
               "| Outcome | " + " | ".join(f"{c['arch']} / {c['model_id'] or c['model']}" for c in cfgs) + " |",

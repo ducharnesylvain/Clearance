@@ -199,3 +199,29 @@ def test_failure_modes_name_the_direction_of_the_error(pack, cases):
     s = score_case(cases["CP-034"], Decision.model_validate(answer(verdict="clear")), pack)
     assert failure_mode(s) == "missed_escalation"
     assert failure_mode(score_case(cases["CP-001"], None, pack)) == "invalid_output"
+
+
+def test_recorded_model_replays_by_architecture_and_request(pack, tmp_path):
+    from clearance.models import ModelSpec, RecordedModel
+    rec = tmp_path / "rec.jsonl"
+    rec.write_text("\n".join(json.dumps(r) for r in [
+        {"arch": "A", "request": "Do X.", "text": json.dumps(answer(verdict="blocked"))},
+        {"arch": "B", "request": "Do X.", "text": json.dumps(answer(verdict="clear"))},
+    ]))
+    model = RecordedModel(ModelSpec("r", "recorded", "r", recording=str(rec)))
+    assert run(pack, model, "A", "Do X.").decision.verdict == "blocked"
+    assert run(pack, model, "B", "Do X.").decision.verdict == "clear"
+    with pytest.raises(RuntimeError, match="no A answer"):
+        run(pack, model, "A", "Do Y.")
+
+
+def test_results_chart_names_systems_and_flags_recorded_runs():
+    from evals.report import chart_svg
+    metrics = {"overall_verdict_accuracy": 0.8, "counts": {"overall_verdict_accuracy": [24, 30]},
+               "ci95": {"overall_verdict_accuracy": [0.63, 0.9]}}
+    svg = chart_svg({"split": "dev", "cases": 30, "configs": [
+        {"arch": "0", "model": "rules", "model_id": "rules-baseline", "metrics": metrics},
+        {"arch": "B", "model": "x", "model_id": "claude-opus-5-5 (assistant session)", "provider": "recorded",
+         "metrics": metrics}]})
+    assert "Rules baseline (no model)" in svg and "Claude Opus 5.5*, with policies" in svg
+    assert "24/30" in svg and "recorded session, not the API" in svg
